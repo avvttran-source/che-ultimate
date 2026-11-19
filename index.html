@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
+<title>Che Ultimate</title>
+<style>
+  :root { --bg:#1e1b22; --panel:#2a2630; --ink:#efe7ee; --muted:#a99fb0; --accent:#e8a7b6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:10px; }
+  h1 { font-size:16px; margin:0; letter-spacing:.02em; }
+  header span { color:var(--muted); font-size:13px; }
+  #game { width:100%; aspect-ratio:16/9; background:#000; border-radius:6px; overflow:hidden; }
+  #game canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+  #panel { margin-top:12px; background:var(--panel); border-radius:6px; padding:12px 14px;
+           display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px 18px; }
+  .row label { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
+  .row label b { color:var(--ink); font-weight:600; font-variant-numeric: tabular-nums; }
+  input[type=range] { width:100%; accent-color: var(--accent); }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; align-items:center; grid-column: 1 / -1; }
+  button { background:#3a3442; color:var(--ink); border:1px solid #4b4455; border-radius:5px;
+           padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; }
+  button:hover { background:#453e4f; }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  #copied { color: var(--accent); font-size:12px; opacity:0; transition: opacity .2s; }
+  .help { grid-column: 1 / -1; color:var(--muted); font-size:12px; }
+  kbd { background:#3a3442; border-radius:3px; padding:1px 5px; color:var(--ink); font-size:11px; }
+  /* full-resolution overlay for the studio intro + title (Ave's art at native quality) */
+  #game { position: relative; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #overlay .layer { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+  #overlay .layer.show { opacity: 1; }
+  #overlay img { position: absolute; display: block; user-select: none; -webkit-user-drag: none; }
+  #overlay .full { inset: 0; width: 100%; height: 100%; }
+  #studio { background: #f8f8f8; }
+  #studio img { transition: opacity .8s ease; opacity: 0; }
+  #studio.logo img { opacity: 1; }
+  #title.show { pointer-events: auto; }
+  .spark { }
+  @keyframes twinkle {
+    0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    50% { opacity: .45; transform: scale(.86) rotate(10deg); }
+  }
+  .tbtn { position: absolute; background: none; border: 0; padding: 0; cursor: pointer; }
+  .tbtn, .tbtn:hover, .tbtn:focus, .tbtn:active { background: transparent; border: 0; outline: none; }
+  .tbtn { display: block; padding: 0 !important; margin: 0; }
+  .tbtn img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: transform .16s ease, filter .16s ease; }
+  .tbtn.sel img { transform: scale(1.06) translateX(1.5%); filter: invert(1) brightness(1.04) drop-shadow(.18vw .18vw 0 rgba(50,32,33,.55)); }
+  .tbtn:active img { transform: scale(.95); }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6%); } }
+  #tcursor { width: 3.6%; filter: drop-shadow(0 0 .2vw rgba(120,60,70,.55)); transition: top .16s ease, left .16s ease; }
+  @keyframes spin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(.9); } 100% { transform: rotate(360deg) scale(1); } }
+  #tlogo { animation: bob 3.6s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6%); } }
+  #whiteout { position: absolute; inset: 0; background: #f8f8f8; opacity: 0; transition: opacity .45s ease; }
+  #whiteout.on { opacity: 1; }
+  #whiteout.slow { transition: opacity .8s ease; }
+  /* store / settings screens, full resolution, matching the title */
+  #overlay { container-type: size; }
+  #menu { background: #dfcdce; pointer-events: none; font-family: "Silkscreen", monospace; color: #121212; }
+  #menu.show { pointer-events: auto; }
+  :is(#menu, #pause) .band { position: absolute; left: 0; right: 0; height: 7.4%; background: #322021; }
+  :is(#menu, #pause) .band.top { top: 0; } :is(#menu, #pause) .band.bot { bottom: 0; }
+  :is(#menu, #pause) .inner { position: absolute; left: 12%; top: 14%; right: 8%; bottom: 12%; }
+  :is(#menu, #pause) h2 { margin: 0 0 4cqh; font-weight: 400; font-size: 11cqh; line-height: 1; color: #6b5e60; text-shadow: .5cqh .5cqh 0 #2b1416; letter-spacing: .04em; }
+  :is(#menu, #pause) .note { font-size: 4.2cqh; margin: 0 0 2.5cqh; }
+  :is(#menu, #pause) .muted { font-size: 3cqh; color: #5b4446; margin: .8cqh 0; }
+  :is(#menu, #pause) .count { display: flex; align-items: center; gap: 1.6cqh; font-size: 4.6cqh; margin: 1cqh 0 3cqh; }
+  :is(#menu, #pause) .count img { width: 6cqh; height: 6cqh; position: static; }
+  :is(#menu, #pause) .mitem { display: block; position: relative; background: transparent !important; border: 0 !important; outline: none; padding: 0 !important; margin: 0 0 2.2cqh;
+                 font: inherit; font-size: 6cqh; line-height: 1.1; color: #121212; cursor: pointer; transition: transform .16s ease, color .16s ease, text-shadow .16s ease; transform-origin: 0 50%; }
+  :is(#menu, #pause) .mitem.sel { color: #fbf7f6; text-shadow: .45cqh .45cqh 0 rgba(50,32,33,.55); transform: scale(1.05) translateX(1.2%); }
+  :is(#menu, #pause) .mitem .arrow { padding: 0 1.2cqh; }
+  :is(#menu, #pause) .gap { height: 2cqh; }
+  #pause { background: rgba(50,32,33,.42); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); font-family: "Silkscreen", monospace; color: #121212; pointer-events: none; transition: opacity .2s ease; }
+  #pause.show { pointer-events: auto; }
+  #pause h2 { color: #f3e9ea; text-shadow: .5cqh .5cqh 0 #2b1416; }
+  #pause .mitem { color: #f3e9ea; text-shadow: .35cqh .35cqh 0 rgba(43,20,22,.6); }
+  #pause .mitem { opacity: .72; }
+  #pause .mitem.sel { color: #fff; opacity: 1; }
+  #pause .muted { color: #e9d8da; }
+  #mcursor, #pcursor { position: absolute; width: 6.4cqh; height: 6.4cqh; filter: drop-shadow(0 0 .3cqh rgba(120,60,70,.55)); transition: top .16s ease, opacity .3s ease; opacity: 0; }
+  #mcursor.on, #pcursor.on { opacity: 1; }
+  /* player build: page = just the game, centered; add #dev to the URL for the tuning panel */
+  body:not(.dev) header, body:not(.dev) #panel { display:none; }
+  body:not(.dev) #wrap { max-width:none; height:100vh; padding:0; display:flex; align-items:center; justify-content:center; }
+  body:not(.dev) #game { width:min(100vw, calc(100vh * 16 / 9)); border-radius:0; }
+</style>
+</head>
+<body>
+<script>if (location.hash === "#dev") document.body.classList.add("dev");</script>
+<div id="wrap">
+  <header>
+    <h1>Che Ultimate · dev</h1>
+    <span>Your dog · your level art</span>
+  </header>
+  <div id="game">
+    <div id="overlay">
+      <div id="studio" class="layer"><img class="full" src="assets/hd/studio.png?v=1795074357" alt="Bobatoot Studios"></div>
+      <div id="title" class="layer"></div>
+      <div id="menu" class="layer"></div>
+      <div id="pause" class="layer"></div>
+      <div id="whiteout"></div>
+    </div>
+  </div>
+  <div id="panel">
+    <div class="help">
+      Click the game, then <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>↑</kbd>/<kbd>Space</kbd> jump (hold = higher) ·
+      fall off the bottom = back to spawn. Drag the sliders to tune the feel, then hit <b>Copy settings</b> and paste them to Claude.
+    </div>
+  </div>
+</div>
+<script src="lib/phaser.min.js?v=3"></script>
+<script src="game.js?v=1795104255"></script>
+</body>
+</html>

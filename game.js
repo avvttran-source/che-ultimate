@@ -1154,7 +1154,7 @@ new Phaser.Game({
   btns.querySelector("#copy").onclick = async () => {
     const text = "Che Ultimate feel settings: " + JSON.stringify({ ...TUNING, lighting: LIGHTING, skyDrift: parallaxOn, rendered: renderedOn });
     const c = document.getElementById("copied");
-    try { await navigator.clipboard.writeText(text); c.textContent = "Copied, paste it to Claude"; }
+    try { await navigator.clipboard.writeText(text); c.textContent = "Copied!"; }
     catch (_) {
       let box = document.getElementById("settingsBox");
       if (!box) {
